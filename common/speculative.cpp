@@ -3994,7 +3994,16 @@ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
                 llama_set_nextn_layer_offset(ctx_dft, 0); // restore default for non-draft decodes
             }
             if (!ok) {
-                return false;
+                if (auto * mem_dft = llama_get_memory(ctx_dft)) {
+                    for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+                        if (i_batch_beg[seq_id] >= 0) {
+                            llama_memory_seq_rm(mem_dft, seq_id, -1, -1);
+                            pending_h_on_dev[seq_id] = 0;
+                        }
+                    }
+                }
+                last_draft_model_decode_succeeded = false;
+                return retain_target_hidden_rows();
             }
         }
 
